@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finalizar compra | Truck Parts</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/finalizar.css') }}">
+</head>
+
+<body>
+
+    <div class="topo">
+        <a href="{{ url_for('land') }}">
+          <img
+            src="{{ url_for('static', filename='imagens/logo_topo.webp') }}"
+            alt="Logo Truck Parts"
+            class="logo"
+          />
+        </a>
+        </div>
+    <main class="container">
+
+        <header class="titulo">
+            <div>
+                <p class="eyebrow">PEDIDO</p>
+                <h1>Finalizar compra</h1>
+                <p class="subtitulo">
+                    Confira os produtos e escolha como deseja pagar.
+                </p>
+            </div>
+
+            <div class="etapas">
+                <span class="etapa concluida"><i>1</i> Carrinho</span>
+                <span class="linha-etapa"></span>
+                <span class="etapa ativa"><i>2</i> Pagamento</span>
+                <span class="linha-etapa"></span>
+                <span class="etapa"><i>3</i> Conclusão</span>
+            </div>
+        </header>
+
+        {% with mensagens = get_flashed_messages(with_categories=true) %}
+            {% if mensagens %}
+                <div class="mensagens">
+                    {% for categoria, mensagem in mensagens %}
+                        <div class="mensagem {{ categoria }}">
+                            {{ mensagem }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% if items %}
+
+        <form
+            method="POST"
+            action="{{ url_for('finalizar_compra') }}"
+            class="form-finalizacao"
+            id="form-finalizacao"
+        >
+
+            <div class="coluna-resumo">
+
+                <!-- RESUMO DO PEDIDO -->
+                <section class="painel-resumo">
+
+                    <div class="cabecalho-secao">
+                        <div>
+                            <p class="eyebrow">SUA COMPRA</p>
+                            <h2>Resumo do pedido</h2>
+                        </div>
+
+                        <span class="contador">
+                            {{ items|length }}
+                            {% if items|length == 1 %}item{% else %}itens{% endif %}
+                        </span>
+                    </div>
+
+                    <div class="lista-itens">
+
+                        {% for item in items %}
+
+                        <article class="item">
+
+                            <div class="produto-imagem">
+                                {% if item.imagem %}
+                                    <img
+                                        src="{{ url_for('static', filename=item.imagem) if not item.imagem.startswith('http') else item.imagem }}"
+                                        alt="{{ item.descricao_prod }}"
+                                    >
+                                {% else %}
+                                    <span>TP</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="item-info">
+                                <strong>{{ item.descricao_prod }}</strong>
+
+                                {% if item.marca_produto %}
+                                    <span>{{ item.marca_produto }}</span>
+                                {% endif %}
+
+                                <small>Quantidade: {{ item.quantidade }}</small>
+                            </div>
+
+                            <strong class="item-preco">
+                                R$ {{ "%.2f"|format(item.subtotal) }}
+                            </strong>
+
+                        </article>
+
+                        {% endfor %}
+
+                    </div>
+
+                    <div class="linha-total">
+                        <span>Subtotal</span>
+                        <strong>R$ {{ "%.2f"|format(total) }}</strong>
+                    </div>
+
+                    <div class="linha-total frete">
+                        <span>Entrega</span>
+                        <strong>A combinar</strong>
+                    </div>
+
+                    <div class="total-final">
+                        <span>Total do pedido</span>
+                        <strong>R$ {{ "%.2f"|format(total) }}</strong>
+                    </div>
+
+                </section>
+
+
+                <!-- ENDEREÇO CADASTRADO -->
+                <section class="painel-endereco">
+
+                    <div class="cabecalho-secao">
+                        <div>
+                            <p class="eyebrow">ENTREGA</p>
+                            <h2>Endereço de entrega</h2>
+                        </div>
+
+                        <span class="selo-cadastrado">Cadastrado</span>
+                    </div>
+
+                    {% if endereco %}
+
+                        <div class="endereco-salvo">
+
+                            <div class="endereco-icone">⌖</div>
+
+                            <div class="endereco-info">
+
+                                <strong>
+                                    {{ endereco.logradouro }} {{ endereco.numero }}
+                                </strong>
+
+                                {% if endereco.complemento %}
+                                    <span>{{ endereco.complemento }}</span>
+                                {% endif %}
+
+                                <span>
+                                    {{ endereco.bairro }} -
+                                    {{ endereco.cidade }}/{{ endereco.uf }}
+                                </span>
+
+                                <span>CEP: {{ endereco.cep }}</span>
+
+                            </div>
+
+                        </div>
+
+                        <label class="opcao-endereco">
+                            <input type="radio" name="opcao_endereco" value="cadastrado" checked>
+                            <span>
+                                <strong>Usar este endereço</strong>
+                                <small>Entregar no endereço exibido acima.</small>
+                            </span>
+                        </label>
+
+                    {% else %}
+
+                        <div class="endereco-ausente">
+                            <strong>Nenhum endereço cadastrado.</strong>
+                            <p>Informe um novo endereço abaixo para continuar.</p>
+                        </div>
+
+                    {% endif %}
+
+                    <label class="opcao-endereco">
+                        <input
+                            type="radio"
+                            name="opcao_endereco"
+                            value="novo"
+                            {% if not endereco %}checked{% endif %}
+                        >
+                        <span>
+                            <strong>Usar outro endereço</strong>
+                            <small>Cadastrar um endereço diferente para esta entrega.</small>
+                        </span>
+                    </label>
+
+                    <div id="novo-endereco-container" class="novo-endereco-container">
+                        <div class="grade-endereco-checkout">
+                            <div class="campo">
+                                <label for="novo_cep">CEP</label>
+                                <input type="text" id="novo_cep" name="novo_cep" maxlength="9" placeholder="00000-000" autocomplete="postal-code">
+                            </div>
+                            <div class="campo">
+                                <label for="novo_numero">Número</label>
+                                <input type="text" id="novo_numero" name="novo_numero" maxlength="10">
+                            </div>
+                        </div>
+
+                        <div class="campo">
+                            <label for="novo_logradouro">Logradouro</label>
+                            <input type="text" id="novo_logradouro" name="novo_logradouro" maxlength="100" placeholder="Rua, avenida, travessa...">
+                        </div>
+
+                        <div class="campo">
+                            <label for="novo_complemento">Complemento</label>
+                            <input type="text" id="novo_complemento" name="novo_complemento" maxlength="100" placeholder="Apartamento, bloco, referência...">
+                        </div>
+
+                        <div class="grade-endereco-checkout grade-endereco-checkout-tres">
+                            <div class="campo">
+                                <label for="novo_bairro">Bairro</label>
+                                <input type="text" id="novo_bairro" name="novo_bairro" maxlength="20">
+                            </div>
+                            <div class="campo">
+                                <label for="novo_cidade">Cidade</label>
+                                <input type="text" id="novo_cidade" name="novo_cidade" maxlength="20">
+                            </div>
+                            <div class="campo">
+                                <label for="novo_uf">UF</label>
+                                <input type="text" id="novo_uf" name="novo_uf" maxlength="2" placeholder="SP">
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if endereco %}
+                        <a href="{{ url_for('editar_perfil') }}" class="link-alterar">
+                            Alterar o endereço atual
+                        </a>
+                    {% endif %}
+
+                </section>
+
+            </div>
+
+
+            <!-- PAGAMENTO -->
+            <section class="painel-pagamento">
+
+                <div class="cabecalho-secao">
+                    <div>
+                        <p class="eyebrow">PAGAMENTO</p>
+                        <h2>Como deseja pagar?</h2>
+                    </div>
+                </div>
+
+                <div class="campo">
+
+                    <label for="pagamento">Forma de pagamento</label>
+
+                    <select id="pagamento" name="pagamento" required>
+                        <option value="pix">PIX</option>
+                        <option value="boleto">Boleto bancário</option>
+                        <option value="cartao">Cartão de crédito</option>
+                    </select>
+
+                </div>
+
+
+                <!-- OPÇÕES DE CARTÃO -->
+                <div id="extras-cartao" class="dados-cartao" hidden>
+
+                    <h3>Cartão de crédito</h3>
+
+                    {% if cartoes %}
+
+                        <label class="opcao-cartao">
+                            <input
+                                type="radio"
+                                name="opcao_cartao"
+                                value="cadastrado"
+                                checked
+                            >
+
+                            <span>
+                                <strong>Usar cartão salvo</strong>
+                                <small>Selecione um cartão da sua conta.</small>
+                            </span>
+                        </label>
+
+                        <div id="cartao-salvo-container" class="cartao-salvo-container">
+
+                            <label for="cartao_cadastrado">
+                                Cartões cadastrados
+                            </label>
+
+                            <select
+                                name="cartao_cadastrado"
+                                id="cartao_cadastrado"
+                            >
+
+                                {% for cartao in cartoes %}
+
+                                    <option value="{{ cartao.id_cartao }}">
+                                        {{ cartao.nome_titular }}
+                                        — {{ cartao.numero_cartao }}
+                                        — {{ cartao.validade }}
+                                    </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <label class="opcao-cartao">
+                        <input
+                            type="radio"
+                            name="opcao_cartao"
+                            value="novo"
+                            {% if not cartoes %}checked{% endif %}
+                        >
+
+                        <span>
+                            <strong>Usar outro cartão</strong>
+                            <small>Informe os dados de um novo cartão.</small>
+                        </span>
+                    </label>
+
+
+                    <!-- DADOS DE UM NOVO CARTÃO -->
+                    <div id="novo-cartao-container" class="novo-cartao-container">
+
+                        <div class="campo">
+                            <label for="nome_cartao">
+                                Nome impresso no cartão
+                            </label>
+
+                            <input
+                                type="text"
+                                id="nome_cartao"
+                                name="nome_cartao"
+                                placeholder="Nome do titular"
+                                autocomplete="cc-name"
+                            >
+                        </div>
+
+
+                        <div class="campo">
+                            <label for="numero_cartao">
+                                Número do cartão
+                            </label>
+
+                            <input
+                                type="text"
+                                id="numero_cartao"
+                                name="numero_cartao"
+                                placeholder="0000 0000 0000 0000"
+                                maxlength="23"
+                                inputmode="numeric"
+                                autocomplete="cc-number"
+                            >
+                        </div>
+
+
+                        <div class="duas-colunas">
+
+                            <div class="campo">
+                                <label for="validade">Validade</label>
+
+                                <input
+                                    type="text"
+                                    id="validade"
+                                    name="validade"
+                                    placeholder="MM/AA"
+                                    maxlength="5"
+                                    inputmode="numeric"
+                                    autocomplete="cc-exp"
+                                >
+                            </div>
+
+                            <div class="campo">
+                                <label for="codigo">Código de segurança</label>
+
+                                <input
+                                    type="password"
+                                    id="codigo"
+                                    name="codigo"
+                                    placeholder="CVV"
+                                    maxlength="4"
+                                    inputmode="numeric"
+                                    autocomplete="cc-csc"
+                                >
+                            </div>
+
+                        </div>
+
+
+                        <label class="salvar-cartao">
+                            <input
+                                type="checkbox"
+                                name="salvar_cartao"
+                                id="salvar_cartao"
+                            >
+
+                            <span>
+                                Salvar este cartão para próximas compras
+                            </span>
+                        </label>
+
+                    </div>
+
+                </div>
+
+
+                <button
+                    class="botao"
+                    type="submit"
+                    {% if not endereco %}disabled{% endif %}
+                >
+                    Finalizar pedido <span>→</span>
+                </button>
+
+                <p class="seguranca">
+                    Confira seus dados antes de concluir o pedido.
+                </p>
+
+            </section>
+
+        </form>
+
+        {% else %}
+
+            <section class="vazio">
+                <h2>Seu carrinho está vazio</h2>
+                <p>Adicione produtos para continuar.</p>
+
+                <a class="botao-link" href="{{ url_for('catalogo') }}">
+                    Ver produtos
+                </a>
+            </section>
+
+        {% endif %}
+
+        <a class="voltar" href="{{ url_for('carrinho') }}">
+            ← Voltar ao carrinho
+        </a>
+
+    </main>
+
+    <script src="{{ url_for('static', filename='JS/finalizar.js') }}"></script>
+
+</body>
+</html>
